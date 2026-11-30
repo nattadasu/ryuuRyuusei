@@ -142,6 +142,7 @@ celerybeat.pid
 # Environments
 .env
 .venv
+.deps_last_updated
 env/
 venv/
 venv*/

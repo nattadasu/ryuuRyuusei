@@ -10,7 +10,7 @@
 
 <p align="center"><a href="./LICENSE"><img title="GitHub License" alt="GitHub" src="https://img.shields.io/github/license/nattadasu/ryuuRyuusei?logo=github&style=for-the-badge"></a>
 <img title="Bot Version" alt="Bot Version" src="https://img.shields.io/badge/version-rolling_release-yellow?logo=discord&logoColor=white&style=for-the-badge">
-<img title="Python Version" src="https://img.shields.io/badge/Python-3.10_and_above-blue?logo=python&logoColor=white&style=for-the-badge">
+<img title="Python Version" src="https://img.shields.io/badge/Python-3.14_and_above-blue?logo=python&logoColor=white&style=for-the-badge">
 <a title="interactions.py Version" href="https://pypi.org/project/discord-py-interactions"><img src="https://img.shields.io/badge/interactions--py-5.8.0-blue?logo=python&logoColor=white&style=for-the-badge"></a>
 <a title="Discord Server" href="https://discord.gg/UKvMEZvaXc"><img alt="Discord" src="https://img.shields.io/discord/589128995501637655?color=%235865F2&logo=discord&logoColor=white&style=for-the-badge"></a>
 <a href="https://discord.com/api/oauth2/authorize?client_id=811887256368840744&permissions=274878286912&scope=bot%20applications.commands"><img src="https://img.shields.io/badge/Invite%20to%20your%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Shield"></a><br><br>
@@ -55,9 +55,9 @@ Ryuuzaki Ryuusei. 🚀
 - [🏁 Getting Started](#-getting-started)
   - [Prerequisites](#prerequisites)
   - [Cloning the Repository](#cloning-the-repository)
-  - [Setting up a Virtual Environment](#setting-up-a-virtual-environment)
-  - [Installing Dependencies](#installing-dependencies)
-  - [Running the Bot](#running-the-bot)
+  - [Automated Setup with setup.sh (Linux)](#automated-setup-with-setupsh-linux)
+  - [Manual Setup](#manual-setup)
+  - [Post-Setup Configuration](#post-setup-configuration)
 - [🛠️ Development](#️-development)
 - [⛏️ Built Using](#️-built-using)
 - [✍️ Authors](#️-authors)
@@ -396,25 +396,28 @@ If you have any questions, feel free to join the
 
 ### Prerequisites
 
-Before proceeding, ensure that you have installed dependencies installed on your
-system:
+Before proceeding, ensure that you have the following installed on your system:
 
 - Git
-- Python (version 3.10 or higher)
-- For Linux user, you might want to install several additional packages:
+- Python (version 3.14 or higher)
+- [`uv`](https://docs.astral.sh/uv/) (optional, recommended for faster dependency
+  management)
+- For Linux users, you might also want several system packages:
   - `gcc-c++`, `g++`, or `build-essential` depending on your distro
   - `python3-dev` or `python3-devel` (or omit `3`) depending on your distro
+  - `dbus` development headers (e.g. `libdbus-1-dev` or `dbus-devel`) if you
+    plan to use `setup.sh` and the systemd network watchdog
 
-You can verify your Python version by running `python --version` or
-`python3 --version` or `py -3 --version` in your terminal/command prompt.
+You can verify your Python version by running `python --version`,
+`python3 --version`, or `py -3 --version` in your terminal/command prompt.
 
 > **Note**
 >
-> In this guide, I will use `python` to refer to Python 3.10 or higher, and
-> your system might use `python3` or `py -3` instead. So please adjust the
-> command based on your system.
+> In this guide, I will use `python` to refer to Python 3.14 or higher, and
+> your system might use `python3` or `py -3` instead. Please adjust the commands
+> based on your system.
 
-Also, you might need Discord account and Discord Bot Token.
+Also, you will need a Discord account and a Discord Bot Token.
 
 ### Cloning the Repository
 
@@ -430,117 +433,137 @@ Also, you might need Discord account and Discord Bot Token.
    cd ryuuRyuusei
    ```
 
-### Setting up a Virtual Environment
+### Automated Setup with setup.sh (Linux)
 
-1. Create a virtual environment to isolate the bot's dependencies:
+If you're running on Linux with systemd, the easiest way to get started is
+`setup.sh`. It sets up the Python environment (reusing `.venv`, or using `uv` /
+`python3 -m venv`), runs `firstRun.py` to initialize the database and `.env`,
+and installs the systemd service along with a 2-minute network watchdog timer
+(`network-fix.timer`) for automatic DNS/connectivity recovery.
+
+1. Run the setup script for a user-level systemd service:
 
    ```bash
-   python -m venv venv
+   ./setup.sh
    ```
 
-2. Activate the virtual environment based on your operating system and shell:
+   Or run with `sudo` if you want a system-wide service in `/etc/systemd/system/`
+   (it will still run the bot as your invoking user):
 
-   - **PowerShell**
-     - Windows
+   ```bash
+   sudo ./setup.sh
+   ```
 
-      ```powershell
-      & .\venv\Scripts\Activate.ps1
-      ```
+2. On a fresh install, `setup.sh` enables the service and waits for you to fill
+   in `.env` (see [Post-Setup Configuration](#post-setup-configuration) below)
+   before starting it. Once `.env` is ready, start the bot:
 
-     - \*nix
+   ```bash
+   # User service (default)
+   systemctl --user start ryuuryuusei.service
 
-      ```powershell
-      & ./venv/bin/activate.ps1
-      ```
+   # System-wide service (if installed with sudo)
+   sudo systemctl start ryuuryuusei.service
+   ```
 
-   - **Command Prompt/Batch**:
+3. You can check the bot and watchdog status or tail their logs anytime:
 
-     ```batch
-     venv\Scripts\activate.bat
-     ```
+   ```bash
+   # User service (omit --user and add sudo if installed system-wide)
+   systemctl --user status ryuuryuusei.service
+   journalctl --user -u ryuuryuusei.service -f
+   journalctl --user -t ryuu-network-watchdog -f
+   ```
 
-   - **Bash (\*nix)**:
+### Manual Setup
+
+If you're on Windows, macOS, Termux, or Linux without systemd, you can set up
+and run the bot manually.
+
+#### Using `uv` (Recommended)
+
+1. Install dependencies, run `firstRun.py`, and launch the bot:
+
+   ```bash
+   uv sync --all-groups
+   uv run firstRun.py
+   ```
+
+2. Fill in `.env` (see [Post-Setup Configuration](#post-setup-configuration)),
+   then start the bot:
+
+   ```bash
+   uv run main.py
+   ```
+
+#### Using `venv` and `pip`
+
+1. Create and activate a virtual environment:
+
+   ```bash
+   python -m venv .venv
+   ```
+
+   - **PowerShell (Windows)**: `& .\.venv\Scripts\Activate.ps1`
+   - **PowerShell (\*nix)**: `& ./.venv/bin/activate.ps1`
+   - **Command Prompt (Windows)**: `.venv\Scripts\activate.bat`
+   - **Bash (\*nix)**: `source ./.venv/bin/activate`
+   - **Fish (\*nix)**: `source ./.venv/bin/activate.fish`
+
+2. Install dependencies:
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+   - If you are using Termux on Android, add `MATHLIB="m"` before `pip` to
+     avoid build issues with `pandas` dependencies:
 
      ```bash
-     source ./venv/bin/activate
+     MATHLIB="m" pip install -r requirements.txt
      ```
 
-   - **Fish (\*nix)**
-
-     ```fish
-     source ./venv/bin/activate.fish
-     ```
-
-   If you encounter any issues activating the virtual environment, make sure you
-   have the appropriate permissions (root access might be required on Unix-like
-   systems).
-
-### Installing Dependencies
-
-Before running the bot, you need to install its dependencies. Execute the
-following command:
-
-```bash
-pip install aiohttp pyyaml pandas
-```
-
-- If you are using Termux on Android, add `MATHLIB="m"` before the `pip`
-  command, as there's known issue installing `pandas` dependencies:
-
-  ```bash
-  MATHLIB="m" pip install aiohttp langcodes pyyaml pandas
-  ```
-
-### Running the Bot
-
-1. Run the initial setup script by executing the following command:
+3. Run the initial setup script, configure `.env`, and start the bot:
 
    ```bash
    python firstRun.py
-   ```
-
-   The following script will try to install the required dependencies, updating
-   them, initialize database, download additional featured data, converting
-   i18n files from YAML to JSON, and copy `.env.example` file as `.env`.
-
-2. If the `.env` file does not exist, follow this step, otherwise skip:
-
-   - Copy the `.env.example` file to create a new `.env` file:
-
-     ```bash
-     cp .env.example .env
-     ```
-
-3. Fill in the required credentials in the `.env` file.
-
-   Only the AniList client details (`ANILIST_CLIENT_ID`,
-   `ANILIST_CLIENT_SECRET`, `ANILIST_REDIRECT_URI`) go here. Host
-   authentication tokens are no longer stored in `.env`.
-
-4. Finally, execute the following command to run the bot:
-
-   ```bash
+   # Fill in .env (see Post-Setup Configuration below)
    python main.py
    ```
 
-5. Log the bot host in to AniList (enables NSFW results and higher rate
+> **Tip**
+>
+> On Linux/macOS, you can also use `./run_bot` instead of `python main.py`. It
+> waits for Discord gateway connectivity, safely pulls updates (`git stash` →
+> `git pull --ff-only` → `git stash pop`), syncs dependencies if older than 7
+> days, and starts `main.py`.
+
+### Post-Setup Configuration
+
+1. Open `.env` (created automatically by `firstRun.py` from `.env.example`) and
+   fill in your credentials—at minimum `BOT_TOKEN`, `BOT_CLIENT_ID`,
+   `AUTHOR_USERID`, and `AUTHOR_USERNAME`, plus any provider API keys you want
+   to enable (such as `ANILIST_CLIENT_ID` and `ANILIST_CLIENT_SECRET`). See
+   `.env.example` for the full list with comments.
+
+2. Log the bot host in to AniList (enables NSFW results and higher rate
    limits). On Discord, run:
 
    ```text
    /hostsettings anilist login
    ```
 
-   then open the shown link, authorize, and paste the PIN when prompted.
-   Prefer the terminal instead? Run:
+   then open the shown link, authorize, and paste the PIN when prompted. Prefer
+   the terminal instead? Run:
 
    ```bash
    python -m modules.oobe.anilistAuth
    ```
 
    Tokens are stored in `database/anilist_token.json` and refreshed
-   automatically. Check the state anytime with
-   `/hostsettings anilist status`. `firstRun.py` offers this login
-   automatically when no usable token is stored yet.
+   automatically. Check the state anytime with `/hostsettings anilist status`.
+   `firstRun.py` also offers this login automatically when no usable token is
+   stored yet.
 
 Congratulations! You have successfully set up and launched the Discord bot.
 

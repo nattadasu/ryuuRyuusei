@@ -1,0 +1,41 @@
+; To use this service, run ./setup.sh from the bot repository directory.
+; It installs this as a user systemd service (no root required).
+;
+; The service file is installed to ~/.config/systemd/user/<BOT_SERVICE>.service
+; and managed with `systemctl --user`.
+;
+; Also installed: network-fix.service and network-fix.timer (network watchdog).
+;
+; To check the status of your bot, run:
+;   systemctl --user status <BOT_SERVICE>.service
+; or
+;   journalctl --user -u <BOT_SERVICE>.service -f
+;
+; To check the watchdog, run:
+;   systemctl --user status network-fix.timer
+;   journalctl --user -t ryuu-network-watchdog -f
+
+[Unit]
+Description=RyuuRyuusei Discord Bot
+After=network-online.target
+Wants=network-online.target
+# Rate-limit start attempts: max 5 starts per 5 minutes.
+StartLimitBurst=5
+StartLimitIntervalSec=300
+# If the bot fails, trigger the network watchdog to remediate DNS/connectivity.
+OnFailure=network-fix.service
+
+[Service]
+Type=simple
+User=<USER>
+Group=<GROUP>
+WorkingDirectory=<PATH>
+Environment=PATH=<HOME>/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=<PATH>/run_bot
+; Always restart, including on clean exit, so transient outages recover.
+Restart=always
+; Back off between restarts to avoid a tight crash-loop during extended outages.
+RestartSec=30
+
+[Install]
+WantedBy=default.target

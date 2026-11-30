@@ -1,17 +1,173 @@
-#!/usr/bin/bash
-
-# Bot startup script using uv
+#!/usr/bin/env bash
+#
+# run_bot - Start the RyuuRyuusei Discord bot
+#
+# What it does
+# ------------
+#   1. Pulls latest changes from git
+#   2. Syncs dependencies (stamp-gated: only if older than DEPS_STALE_DAYS)
+#   3. Waits for network/DNS to the Discord gateway before launching
+#   4. Runs main.py (the bot)
+#
+# Python environment and first-time setup (firstRun.py) are handled by
+# setup.sh. This script assumes .venv and dependencies already exist.
 #
 # Usage: ./run_bot
 #
-# This script will:
-# 1. Pull latest changes
-# 2. Sync dependencies (including dev)
-# 3. Run firstRun.py for setup
-# 4. Start the bot
+set -euo pipefail
 
 cd "$(dirname "$0")" || exit 1
-git pull
-uv sync --all-groups --upgrade
-uv run firstRun.py
-uv run main.py
+
+# --- Configuration (overridable via environment) ---
+DNS_HOST="${DNS_HOST:-gateway.discord.gg}"
+DNS_PORT="${DNS_PORT:-443}"
+NETWORK_TIMEOUT_SEC="${NETWORK_TIMEOUT_SEC:-300}"
+NETWORK_POLL_SEC="${NETWORK_POLL_SEC:-10}"
+DEPS_STALE_DAYS="${DEPS_STALE_DAYS:-7}"
+DEPS_STAMP=".deps_last_updated"
+
+# --- Helpers ---
+log() {
+    printf '[run_bot] %s\n' "$*"
+}
+
+run_cmd() {
+    "${PY_CMD[@]}" "$@"
+}
+
+pip_install_upgrade() {
+    local req_file="requirements.txt"
+    "$@" install --upgrade pip >/dev/null 2>&1 || true
+    if [[ -f "$req_file" ]]; then
+        "$@" install --upgrade -r "$req_file"
+    fi
+}
+
+deps_stale() {
+    if [[ ! -f "$DEPS_STAMP" ]]; then
+        return 0
+    fi
+    local now stamp
+    now=$(date +%s)
+    stamp=$(cat "$DEPS_STAMP" 2>/dev/null || echo 0)
+    (( (now - stamp) > DEPS_STALE_DAYS * 86400 ))
+}
+
+mark_deps_updated() {
+    date +%s > "$DEPS_STAMP"
+}
+
+# --- Resolve Python command ---
+resolve_python_cmd() {
+    if [[ -x ".venv/bin/python" ]]; then
+        PY_CMD=(.venv/bin/python)
+    elif command -v uv >/dev/null 2>&1; then
+        PY_CMD=(uv run python)
+    elif command -v python3 >/dev/null 2>&1; then
+        PY_CMD=(python3)
+    else
+        printf '[run_bot] ERROR: no Python interpreter found (.venv, uv, or python3)\n' >&2
+        exit 1
+    fi
+    log "Using Python backend: ${PY_CMD[*]}"
+}
+
+PY_CMD=()
+resolve_python_cmd
+
+# --- Dependency updates (stamp-gated) ---
+sync_deps() {
+    case "${PY_CMD[0]}" in
+        .venv/bin/python)
+            if [[ -x ".venv/bin/pip" ]]; then
+                pip_install_upgrade .venv/bin/pip
+            elif command -v uv >/dev/null 2>&1; then
+                uv sync --all-groups --upgrade
+            else
+                log "Warning: .venv has no pip and uv is not installed; skipping dependency sync."
+                return 0
+            fi
+            ;;
+        uv)
+            uv sync --all-groups --upgrade
+            ;;
+        python3)
+            pip_install_upgrade python3 -m pip
+            ;;
+    esac
+    mark_deps_updated
+}
+
+# --- Safe git pull (stash local tracked changes, pull --ff-only, pop) ---
+safe_git_pull() {
+    local stashed=false
+    if [[ -n "$(git status --porcelain --untracked-files=no 2>/dev/null)" ]]; then
+        log "Local tracked changes detected; stashing before pull..."
+        if git stash push -m "run_bot auto-stash $(date -Is)"; then
+            stashed=true
+        else
+            printf '[run_bot] ERROR: git stash failed. Please commit or stash your changes manually.\n' >&2
+            return 1
+        fi
+    fi
+
+    if ! git pull --ff-only; then
+        printf '[run_bot] ERROR: git pull --ff-only failed. Resolve the branch divergence/remote issue manually.\n' >&2
+        if $stashed; then
+            printf '[run_bot] Note: your local changes are saved in git stash (run `git stash pop` once resolved).\n' >&2
+        fi
+        return 1
+    fi
+
+    if $stashed; then
+        log "Re-applying stashed local changes..."
+        if ! git stash pop; then
+            printf '[run_bot] ERROR: git stash pop had conflicts. Resolve conflicts manually, then run `git stash drop` before restarting.\n' >&2
+            return 1
+        fi
+    fi
+}
+
+# --- Network pre-flight ---
+network_is_up() {
+    if command -v resolvectl >/dev/null 2>&1; then
+        resolvectl query "$DNS_HOST" >/dev/null 2>&1 || return 1
+    elif command -v getent >/dev/null 2>&1; then
+        getent hosts "$DNS_HOST" >/dev/null 2>&1 || return 1
+    fi
+
+    if command -v nc >/dev/null 2>&1; then
+        nc -z -w 5 "$DNS_HOST" "$DNS_PORT" >/dev/null 2>&1
+    else
+        (exec 3<>/dev/tcp/"$DNS_HOST"/"$DNS_PORT") 2>/dev/null && exec 3>&- && exec 3<&- 2>/dev/null
+    fi
+}
+
+wait_for_network() {
+    log "Waiting for network/DNS to $DNS_HOST:$DNS_PORT (timeout ${NETWORK_TIMEOUT_SEC}s)..."
+    local elapsed=0
+    while ! network_is_up; do
+        if (( elapsed >= NETWORK_TIMEOUT_SEC )); then
+            log "Timed out waiting for network; giving up."
+            return 1
+        fi
+        log "Network not reachable yet (${elapsed}s elapsed); retrying in ${NETWORK_POLL_SEC}s..."
+        sleep "$NETWORK_POLL_SEC"
+        elapsed=$((elapsed + NETWORK_POLL_SEC))
+    done
+    log "Network is up."
+}
+
+# --- Main ---
+wait_for_network || exit 1
+
+safe_git_pull || exit 1
+
+if deps_stale; then
+    log "Dependencies stale (older than ${DEPS_STALE_DAYS}d); updating..."
+    sync_deps
+else
+    log "Dependencies up to date; skipping sync."
+fi
+
+exec "${PY_CMD[@]}" main.py

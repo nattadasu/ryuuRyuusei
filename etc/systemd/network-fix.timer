@@ -1,0 +1,13 @@
+[Unit]
+Description=Periodic RyuuRyuusei network watchdog check
+Documentation=file://<PATH>/etc/network_watchdog.py
+
+[Timer]
+# Run first check 30 seconds after boot, then every 2 minutes.
+OnBootSec=30sec
+OnUnitActiveSec=2min
+AccuracySec=15s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,21 @@
+[Unit]
+Description=RyuuRyuusei network watchdog - DNS/connectivity check and fix
+Documentation=file://<PATH>/etc/network_watchdog.py
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=BOT_SERVICE=<SERVICE_NAME>
+ExecStart=<PYTHON> <PATH>/etc/network_watchdog.py check
+# Allow a generous timeout for DNS remediation to complete.
+TimeoutStartSec=120
+# Do not restart this oneshot on failure; the timer/OnFailure handles retry.
+Restart=no
+# Log to the journal under the watchdog tag.
+SyslogIdentifier=ryuu-network-watchdog
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target
