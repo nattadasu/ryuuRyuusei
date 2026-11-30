@@ -10,6 +10,10 @@ from interactions.client import const as ipy_const
 
 from modules.commons import convert_float_to_time
 from modules.const import BOT_TOKEN, SENTRY_DSN, USER_AGENT
+from modules.interactions_patches import (
+    apply_interactions_suppressions,
+    sentry_before_send,
+)
 from modules.oobe.commons import UnsupportedVersion
 from modules.prints import print  # pylint: disable=redefined-builtin
 
@@ -46,6 +50,8 @@ bot = ipy.AutoShardedClient(
     intents=ipy.Intents.DEFAULT | ipy.Intents.MESSAGE_CONTENT,
 )
 """The bot client"""
+
+apply_interactions_suppressions(bot.logger)
 
 
 def print_status(prefix: str, message: str, indent: bool = False) -> None:
@@ -97,7 +103,7 @@ def load_core_extensions() -> None:
             bot.load_extension(
                 "interactions.ext.sentry",
                 token=SENTRY_DSN,
-                filter=None,
+                filter=sentry_before_send,
                 traces_sample_rate=0.3,
             )
         except Exception as e:  # noqa: BLE001
