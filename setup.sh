@@ -46,6 +46,16 @@ BOT_GROUP="$(id -gn "$BOT_USER" 2>/dev/null || id -gn)"
 BOT_HOME="$(getent passwd "$BOT_USER" 2>/dev/null | cut -d: -f6 || true)"
 BOT_HOME="${BOT_HOME:-$HOME}"
 
+# Locate uv once, using the invoking user's home. sudo resets PATH
+# (secure_path), so `command -v uv` as root would miss a user-installed uv;
+# checking $BOT_HOME/.local/bin/uv covers the common uv installer location.
+UV_BIN=""
+if [[ -n "${BOT_HOME:-}" && -x "$BOT_HOME/.local/bin/uv" ]]; then
+    UV_BIN="$BOT_HOME/.local/bin/uv"
+elif command -v uv >/dev/null 2>&1; then
+    UV_BIN="$(command -v uv)"
+fi
+
 generate_candidates() {
     local cands=()
 
@@ -145,19 +155,19 @@ if [[ -d "$VENV_DIR" && -x "$VENV_DIR/bin/python" ]]; then
         if [[ -f "$BOT_DIR/requirements.txt" ]]; then
             (cd "$BOT_DIR" && run_as_bot_user "$VENV_DIR/bin/pip" install -r requirements.txt)
         fi
-    elif command -v uv >/dev/null 2>&1; then
+    elif [[ -n "$UV_BIN" ]]; then
         # uv-managed venvs typically don't include pip; fall back to uv sync.
         log "Existing repo venv found at $VENV_DIR (no pip); syncing via uv."
-        (cd "$BOT_DIR" && run_as_bot_user uv sync --all-groups --upgrade)
+        (cd "$BOT_DIR" && run_as_bot_user "$UV_BIN" sync --all-groups --upgrade)
     else
         err "Existing venv found but neither pip nor uv is available to install dependencies."
         exit 1
     fi
-elif command -v uv >/dev/null 2>&1; then
+elif [[ -n "$UV_BIN" ]]; then
     # uv available: uv sync creates the venv automatically if missing,
     # then installs dependencies.
     log "No venv found; uv available, running uv sync (creates venv if missing)."
-    (cd "$BOT_DIR" && run_as_bot_user uv sync --all-groups --upgrade)
+    (cd "$BOT_DIR" && run_as_bot_user "$UV_BIN" sync --all-groups --upgrade)
 elif command -v python3 >/dev/null 2>&1; then
     # python3 only: create venv with python3 -m venv and install via pip.
     log "python3 available; creating venv with python3 -m venv."
@@ -177,8 +187,8 @@ run_as_bot_user bash -c "date +%s > '$BOT_DIR/.deps_last_updated'"
 # Pick the Python command for running scripts
 if [[ -x "$BOT_DIR/.venv/bin/python" ]]; then
     PY_CMD=("$BOT_DIR/.venv/bin/python")
-elif command -v uv >/dev/null 2>&1; then
-    PY_CMD=(uv run python)
+elif [[ -n "$UV_BIN" ]]; then
+    PY_CMD=("$UV_BIN" run python)
 else
     PY_CMD=(python3)
 fi
