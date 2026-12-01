@@ -9,7 +9,7 @@ from aiohttp import ClientConnectorError
 from interactions.client import const as ipy_const
 
 from modules.commons import convert_float_to_time
-from modules.const import BOT_TOKEN, SENTRY_DSN, USER_AGENT
+from modules.const import BOT_TOKEN, LASTFM_API_KEY, SENTRY_DSN, USER_AGENT
 from modules.interactions_patches import (
     apply_interactions_suppressions,
     sentry_before_send,
@@ -128,6 +128,11 @@ def load_custom_extensions() -> None:
 
         # Skip __pycache__ and other special files
         if ext_name.startswith("_"):
+            continue
+
+        # Skip Last.fm extension if API key is not provided
+        if ext_name == "lastfm" and not LASTFM_API_KEY:
+            print_status("[Cog]", f"Skipping {ext_name} (LASTFM_API_KEY not provided)...")
             continue
 
         module_path = f"extensions.{ext_name}"

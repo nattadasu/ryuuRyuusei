@@ -31,6 +31,7 @@ from modules.const import (
     EMOJI_SUCCESS,
     EMOJI_UNEXPECTED_ERROR,
     EMOJI_USER_ERROR,
+    LASTFM_API_KEY,
     VERIFICATION_SERVER,
     VERIFIED_ROLE,
 )
@@ -327,6 +328,14 @@ To complete your registration, please follow the instructions below:""",
         cache_.drop_cache(file_path)
         return
 
+    # Last.fm is only linkable when an API key is provided
+    _link_platform_choices: list[ipy.SlashCommandChoice] = [
+        ipy.SlashCommandChoice(name="AniList", value="anilist"),
+        ipy.SlashCommandChoice(name="Shikimori", value="shikimori"),
+    ]
+    if LASTFM_API_KEY:
+        _link_platform_choices.insert(1, ipy.SlashCommandChoice(name="Last.fm", value="lastfm"))
+
     @ipy.cooldown(ipy.Buckets.USER, 1, 5)
     @ipy.slash_command(
         name="platform",
@@ -339,20 +348,7 @@ To complete your registration, please follow the instructions below:""",
                 description="Platform to link",
                 type=ipy.OptionType.STRING,
                 required=True,
-                choices=[
-                    ipy.SlashCommandChoice(
-                        name="AniList",
-                        value="anilist",
-                    ),
-                    ipy.SlashCommandChoice(
-                        name="Last.fm",
-                        value="lastfm",
-                    ),
-                    ipy.SlashCommandChoice(
-                        name="Shikimori",
-                        value="shikimori",
-                    ),
-                ],
+                choices=_link_platform_choices,
             ),
             ipy.SlashCommandOption(
                 name="username",
