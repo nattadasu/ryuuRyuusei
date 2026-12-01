@@ -1,6 +1,6 @@
 import html
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 from interactions import (
@@ -311,9 +311,7 @@ async def generate_anilist(
         if std_raw.year:
             year = f"{std_raw.year}"
         if std_raw.year and std_raw.day and std_raw.month:
-            std_dtime = datetime(
-                std_raw.year, std_raw.month, std_raw.day, tzinfo=timezone.utc
-            )
+            std_dtime = datetime(std_raw.year, std_raw.month, std_raw.day, tzinfo=UTC)
             start_date = f"<t:{int(std_dtime.timestamp())}:D>"
         else:
             start_date = "*Unknown*"
@@ -324,9 +322,7 @@ async def generate_anilist(
         if status == "Releasing":
             end_date = "Ongoing"
         elif end_raw.year and end_raw.day and end_raw.month and status == "Finished":
-            end_dtime = datetime(
-                end_raw.year, end_raw.month, end_raw.day, tzinfo=timezone.utc
-            )
+            end_dtime = datetime(end_raw.year, end_raw.month, end_raw.day, tzinfo=UTC)
             end_date = f"<t:{int(end_dtime.timestamp())}:D>"
         else:
             end_date = start_date
@@ -353,7 +349,7 @@ async def generate_anilist(
 
 > {desc_done}""",
         color=hex_color,
-        timestamp=Timestamp.now(timezone.utc),
+        timestamp=Timestamp.now(UTC),
     )
 
     embed.add_fields(

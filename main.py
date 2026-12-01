@@ -1,7 +1,7 @@
 import asyncio
 import sys
 import traceback
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import interactions as ipy
@@ -30,7 +30,7 @@ print(f"[Pyt] Python binary  : {sys.executable}")
 
 
 # Global state
-now = datetime.now(tz=timezone.utc)
+now = datetime.now(tz=UTC)
 """The current time when bot started"""
 
 # Enable experimental features
@@ -132,7 +132,9 @@ def load_custom_extensions() -> None:
 
         # Skip Last.fm extension if API key is not provided
         if ext_name == "lastfm" and not LASTFM_API_KEY:
-            print_status("[Cog]", f"Skipping {ext_name} (LASTFM_API_KEY not provided)...")
+            print_status(
+                "[Cog]", f"Skipping {ext_name} (LASTFM_API_KEY not provided)..."
+            )
             continue
 
         module_path = f"extensions.{ext_name}"
@@ -173,7 +175,7 @@ def print_uptime(start_time: datetime) -> None:
     Args:
         start_time: When the bot started
     """
-    end_time = datetime.now(tz=timezone.utc)
+    end_time = datetime.now(tz=UTC)
     print_status("[Bcm]", f"Date: {end_time.strftime('%d/%m/%Y %H:%M:%S')}")
 
     differences = end_time - start_time

@@ -130,7 +130,7 @@ def _from_response(data: dict[str, Any]) -> AniListToken:
     now = time.time()
     try:
         lifetime = float(data.get("expires_in", 0) or 0)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         lifetime = 0
     return AniListToken(
         access_token=str(data["access_token"]),
@@ -206,7 +206,7 @@ def _parse_expiry(value: str | None) -> float | None:
         return None
     try:
         number = float(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     if number <= 0:
         return None

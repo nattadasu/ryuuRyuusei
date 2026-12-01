@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 
 import cutlet
@@ -83,7 +83,7 @@ class JapaneseCog(ipy.Extension):
                     title="Kana to Romaji",
                     description="Converting...\nThis may take a while",
                     color=0x168821,
-                    timestamp=datetime.now(tz=timezone.utc),
+                    timestamp=datetime.now(tz=UTC),
                 )
             )
 
@@ -155,7 +155,7 @@ class JapaneseCog(ipy.Extension):
                 footer=ipy.EmbedFooter(
                     text=footer.replace("  ", " "),
                 ),
-                timestamp=datetime.now(tz=timezone.utc),
+                timestamp=datetime.now(tz=UTC),
             )
             await send.edit(embed=embed)
         except Exception as e:  # noqa: BLE001
@@ -168,7 +168,7 @@ class JapaneseCog(ipy.Extension):
                 # limit to 1024 chars
                 value=source[:1020] + "..." if len(source) >= 1024 else source,
             )
-            embed.timestamp = datetime.now(tz=timezone.utc)
+            embed.timestamp = datetime.now(tz=UTC)
             await send.edit(embed=embed)
             save_traceback_to_file("japanese_transliterate", ctx.author, e)
 

@@ -1,4 +1,4 @@
-from datetime import timezone
+from datetime import UTC
 from typing import Any, Literal
 
 import interactions as ipy
@@ -124,7 +124,7 @@ class DiscordCog(ipy.Extension):
         embed = ipy.Embed(
             title=f"{user.display_name}'s {source} banner",
             color=udict.accent_color.value if udict.accent_color else 0x000000,
-            timestamp=ipy.Timestamp.now(tz=timezone.utc),
+            timestamp=ipy.Timestamp.now(tz=UTC),
         )
         embed.set_image(url=banner)
         embed.set_thumbnail(url=user.display_avatar.url)
@@ -194,7 +194,7 @@ class DiscordCog(ipy.Extension):
         embed = ipy.Embed(
             title=f"{user.display_name}'s avatar",
             color=0x566A82,
-            timestamp=ipy.Timestamp.now(tz=timezone.utc),
+            timestamp=ipy.Timestamp.now(tz=UTC),
         )
         embed.set_image(url=avatar)
         embed.add_field(name="User", value=f"```{user}```", inline=True)

@@ -3,7 +3,7 @@ import sys
 import unittest
 from asyncio import sleep
 from collections.abc import Coroutine
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from interactions import Snowflake
@@ -21,7 +21,7 @@ class DatabaseTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_save_data(self):
         """Test saving data"""
-        tmp = datetime.now(tz=timezone.utc)
+        tmp = datetime.now(tz=UTC)
         async with UserDatabase() as ud:
             resp = await ud.save_to_database(
                 UserDatabaseClass(

@@ -1,6 +1,6 @@
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 
 import interactions as ipy
@@ -91,7 +91,7 @@ class RelationsFetcher:
                 )
                 if entry and isinstance(entry, list) and len(entry) > 0:
                     return entry[0].get("ids", {}).get("simkl")
-        except (SimklTypeError, ProviderHttpError):
+        except SimklTypeError, ProviderHttpError:
             pass
         return None
 
@@ -349,7 +349,7 @@ class RelationsViewBuilder:
                     "Either the title is missing from the database, or the ID was incorrect."
                 ),
                 color=0xFF0000,
-                timestamp=datetime.now(timezone.utc),
+                timestamp=datetime.now(UTC),
             )
             emoji_match = re.search(r"\<(a?)\:(\w+)\:(\d+)\>", EMOJI_UNEXPECTED_ERROR)
             if emoji_match:

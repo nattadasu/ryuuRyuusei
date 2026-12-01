@@ -7,7 +7,7 @@ This extension is used to show bot stats via /stats command.
 import platform as pfm
 import sys
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from importlib.metadata import distributions
 
 import interactions as ipy
@@ -166,7 +166,7 @@ def get_system_info() -> SystemInfo:
         version=pfm.version(),
         machine=pfm.machine(),
         processor=pfm.processor(),
-        uptime=datetime.fromtimestamp(psutil.boot_time(), tz=timezone.utc),
+        uptime=datetime.fromtimestamp(psutil.boot_time(), tz=UTC),
         cpu_physical_cores=psutil.cpu_count(logical=False),
         cpu_total_cores=psutil.cpu_count(logical=True),
         cpu_max_frequency=f"{psutil.cpu_freq().max:.2f}Mhz",
@@ -235,7 +235,7 @@ class Stats(ipy.Extension):
             now (datetime, optional): The current time. Defaults to None (datetime.now(tz=timezone.utc)).
         """
         self.bot = bot
-        self.now = now if now is not None else datetime.now(tz=timezone.utc)
+        self.now = now if now is not None else datetime.now(tz=UTC)
 
     base = ipy.SlashCommand(
         name="stats",
@@ -347,7 +347,7 @@ class Stats(ipy.Extension):
         embed = ipy.Embed(
             title="General stats for bot",
             color=0x771921,
-            timestamp=ipy.Timestamp.now(tz=timezone.utc),
+            timestamp=ipy.Timestamp.now(tz=UTC),
         )
 
         embed.add_fields(
@@ -395,7 +395,7 @@ class Stats(ipy.Extension):
         embed = ipy.Embed(
             title="System stats for bot",
             color=0x771921,
-            timestamp=ipy.Timestamp.now(tz=timezone.utc),
+            timestamp=ipy.Timestamp.now(tz=UTC),
         )
         embed.add_fields(
             ipy.EmbedField(
@@ -475,7 +475,7 @@ class Stats(ipy.Extension):
             return
         message: list[ipy.Embed] = []
         packages = get_pip_pkgs()
-        now = ipy.Timestamp.now(tz=timezone.utc)
+        now = ipy.Timestamp.now(tz=UTC)
 
         for page in range(0, len(packages), 15):
             listed: list[ipy.EmbedField] = []

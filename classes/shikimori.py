@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Literal
 
@@ -297,8 +297,8 @@ class Shikimori:
         data["stats"]["activity"] = [
             ShikimoriActivityStruct(
                 name=[
-                    datetime.fromtimestamp(a["name"][0], tz=timezone.utc),
-                    datetime.fromtimestamp(a["name"][1], tz=timezone.utc),
+                    datetime.fromtimestamp(a["name"][0], tz=UTC),
+                    datetime.fromtimestamp(a["name"][1], tz=UTC),
                 ],
                 value=a["value"],
             )

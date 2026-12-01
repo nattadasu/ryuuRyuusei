@@ -13,7 +13,7 @@ Notable changes:
 * Removed unassigned variables
 """
 
-from datetime import timezone
+from datetime import UTC
 
 import interactions as ipy
 from interactions.ext.paginators import Paginator
@@ -71,7 +71,7 @@ class Help(ipy.Extension):
                     color=0x7CB7D3,
                     thumbnail=ipy.EmbedAttachment(url=self.bot.user.avatar.url),
                     fields=listed,  # type: ignore
-                    timestamp=ipy.Timestamp.now(timezone.utc),
+                    timestamp=ipy.Timestamp.now(UTC),
                 )
             )
 

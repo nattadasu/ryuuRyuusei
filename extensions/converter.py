@@ -1,6 +1,6 @@
 import csv
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import ClassVar
 
 import interactions as ipy
@@ -455,7 +455,7 @@ class ConverterCog(ipy.Extension):
                     text="Powered by ExchangeRate-API, data last fetched on"
                 )
                 embed.timestamp = datetime.fromtimestamp(
-                    convert_raw.time_last_update_unix, tz=timezone.utc
+                    convert_raw.time_last_update_unix, tz=UTC
                 )
                 await ctx.send(embed=embed)
         except ProviderHttpError as e:

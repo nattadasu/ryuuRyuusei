@@ -1,6 +1,6 @@
 import re
 from base64 import b64decode, b64encode
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from io import BytesIO
 from urllib.parse import urlencode as urlenc
 
@@ -495,7 +495,7 @@ class Utilities(ipy.Extension):
                 ],
                 color=0x566A82,
                 footer=ipy.EmbedFooter(text="Powered by IsItDownRightNow"),
-                timestamp=datetime.now(tz=timezone.utc),
+                timestamp=datetime.now(tz=UTC),
             )
 
             embed.set_thumbnail(

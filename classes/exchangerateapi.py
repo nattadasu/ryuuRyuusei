@@ -15,10 +15,9 @@ Example:
 """
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, Self
 
 import aiohttp
-from typing_extensions import Self
 
 from classes.cache import Caching
 from classes.excepts import ProviderHttpError

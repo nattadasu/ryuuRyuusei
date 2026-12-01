@@ -10,8 +10,8 @@ import asyncio
 import json
 import os
 import re
-from datetime import datetime, timezone
-from typing import Literal
+from datetime import UTC, datetime
+from typing import ClassVar, Literal
 
 import interactions as ipy
 import pandas as pd
@@ -236,9 +236,7 @@ If you have any questions, feel free to contact the developer via `/about`.""",
                     value=f"```\n{verification.uuid}\n```**Note:** Verification code expires <t:{remaining_time}:R>.",
                 )
             )
-            epoch = ipy.Timestamp.fromtimestamp(
-                verification.epoch_time, tz=timezone.utc
-            )
+            epoch = ipy.Timestamp.fromtimestamp(verification.epoch_time, tz=UTC)
 
         fields += [
             ipy.EmbedField(
@@ -311,7 +309,7 @@ To complete your registration, please follow the instructions below:""",
                     mal_id=mal_id,
                     mal_username=mal_username,
                     mal_joined=mal_joined,
-                    registered_at=datetime.now(tz=timezone.utc),
+                    registered_at=datetime.now(tz=UTC),
                     registered_guild_id=guild_id,
                     registered_guild_name=guild_name,
                     registered_by=ctx.author.id,
@@ -329,12 +327,14 @@ To complete your registration, please follow the instructions below:""",
         return
 
     # Last.fm is only linkable when an API key is provided
-    _link_platform_choices: list[ipy.SlashCommandChoice] = [
+    _link_platform_choices: ClassVar[list[ipy.SlashCommandChoice]] = [
         ipy.SlashCommandChoice(name="AniList", value="anilist"),
         ipy.SlashCommandChoice(name="Shikimori", value="shikimori"),
     ]
     if LASTFM_API_KEY:
-        _link_platform_choices.insert(1, ipy.SlashCommandChoice(name="Last.fm", value="lastfm"))
+        _link_platform_choices.insert(
+            1, ipy.SlashCommandChoice(name="Last.fm", value="lastfm")
+        )
 
     @ipy.cooldown(ipy.Buckets.USER, 1, 5)
     @ipy.slash_command(
@@ -606,7 +606,9 @@ To complete your registration, please follow the instructions below:""",
             user_data = await udb.export_user_data(ctx.author.id)
             user_data = json.loads(user_data)
 
-        filename = f"cache/export_{ctx.author.id}_{int(datetime.now(tz=timezone.utc).timestamp())}"
+        filename = (
+            f"cache/export_{ctx.author.id}_{int(datetime.now(tz=UTC).timestamp())}"
+        )
 
         def _write_file():
             match file_format:

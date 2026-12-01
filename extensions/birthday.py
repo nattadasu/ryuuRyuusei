@@ -2,7 +2,7 @@ import zoneinfo as zinf
 from asyncio import sleep
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import interactions as ipy
 import numpy as np
@@ -267,7 +267,7 @@ class Birthday(ipy.Extension):
                 ),
                 # Randomize the color
                 color=np.random.randint(0, 0xFFFFFF),
-                timestamp=ipy.Timestamp.fromdatetime(datetime.now(timezone.utc)),
+                timestamp=ipy.Timestamp.fromdatetime(datetime.now(UTC)),
             )
             if http_data and http_data.accent_color:
                 msg_embed.color = http_data.accent_color.value
@@ -637,10 +637,10 @@ class Birthday(ipy.Extension):
         async with UserDatabase() as udb:
             users = await udb.get_all_users()
         result: dict[str, list[dict[str, str | int]]] = {}
-        today = datetime.now(timezone.utc)
+        today = datetime.now(UTC)
         # automatically generate value-empty months
         for month in range(1, 13):
-            result[datetime(2000, month, 1, tzinfo=timezone.utc).strftime("%B")] = []
+            result[datetime(2000, month, 1, tzinfo=UTC).strftime("%B")] = []
         for user in users:
             if user.user_birthdate is None:
                 continue
@@ -703,7 +703,7 @@ class Birthday(ipy.Extension):
                 for user in data:
                     usr_month = datetime.strptime(
                         f"{user['birthdate']} {month} {today.year}", "%d %B %Y"
-                    ).replace(tzinfo=timezone.utc)
+                    ).replace(tzinfo=UTC)
                     if user["userid"] == "TODAY" and i < today.day <= i + 7:
                         context = (
                             f"* {today.strftime('%d')}: **\\>\\>\\> TODAY \\<\\<\\<**"

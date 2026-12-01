@@ -1,7 +1,7 @@
 import os
 import sys
 import unittest
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest import mock
 
 try:
@@ -210,7 +210,7 @@ class MalNullShapeTest(unittest.IsolatedAsyncioTestCase):
         struct = _jikan_base(
             status="Currently Airing",
             aired=JikanDateStruct(
-                from_=datetime(2026, 1, 5, tzinfo=timezone.utc),
+                from_=datetime(2026, 1, 5, tzinfo=UTC),
                 to=None,
                 prop=None,
                 string="Jan 5, 2026 to ?",
@@ -226,7 +226,7 @@ class MalNullShapeTest(unittest.IsolatedAsyncioTestCase):
         struct = _jikan_base(
             status="Currently Airing",
             aired=JikanDateStruct(
-                from_=datetime(2026, 1, 5, tzinfo=timezone.utc),
+                from_=datetime(2026, 1, 5, tzinfo=UTC),
                 to=None,
                 prop=None,
                 string=None,
@@ -239,7 +239,7 @@ class MalNullShapeTest(unittest.IsolatedAsyncioTestCase):
         struct = _jikan_base(
             status="Currently Airing",
             aired=JikanDateStruct(
-                from_=datetime(2027, 5, 1, tzinfo=timezone.utc),
+                from_=datetime(2027, 5, 1, tzinfo=UTC),
                 to=None,
                 prop=None,
                 string="Coming soon!!",

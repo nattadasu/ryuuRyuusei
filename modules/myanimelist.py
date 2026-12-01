@@ -8,7 +8,7 @@ import csv
 import html
 import random
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
@@ -258,7 +258,7 @@ async def generate_mal(
         content_warning = True
 
     ssonn = jk_dat.season
-    daten = datetime(1970, 1, 1, tzinfo=timezone.utc)
+    daten = datetime(1970, 1, 1, tzinfo=UTC)
     tgs = sorted(set(tgs), key=str.casefold)
     tgs = ", ".join(tgs) if tgs else "*None*"
 

@@ -1,7 +1,7 @@
 import asyncio
 import re
+from datetime import UTC
 from datetime import datetime as dtime
-from datetime import timezone as tz
 from subprocess import check_output as chout
 from time import perf_counter as pc
 
@@ -35,7 +35,7 @@ class CommonCommands(ipy.Extension):
             now (dtime, optional): The current time. Defaults to None (dtime.now(tz=tz.utc)).
         """
         self.bot = bot
-        self.now = now if now is not None else dtime.now(tz=tz.utc)
+        self.now = now if now is not None else dtime.now(tz=UTC)
 
     @ipy.cooldown(ipy.Buckets.GUILD, 1, 60)
     @ipy.slash_command(name="about", description="Get information about the bot")
@@ -141,7 +141,7 @@ If you want to contact the author, send a DM to [{AUTHOR_USERNAME}]({AUTHOR_USER
             ),
         )
         ping = send.created_at.timestamp()
-        pnow = dtime.now(tz=tz.utc).timestamp()
+        pnow = dtime.now(tz=UTC).timestamp()
         end = pc()
         pyPerfCount = (end - start) * 1000
         duration = (ping - pnow) * 1000

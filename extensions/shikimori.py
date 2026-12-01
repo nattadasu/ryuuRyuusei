@@ -1,5 +1,5 @@
+from datetime import UTC
 from datetime import datetime as dtime
-from datetime import timezone as tz
 from typing import Literal
 
 import interactions as ipy
@@ -226,7 +226,7 @@ Use `/platform link` to link, or `/shikimori profile shikimori_username:<shikimo
             url=user_url,
             author=embed_author,
             color=embed_color,
-            timestamp=dtime.now(tz=tz.utc),
+            timestamp=dtime.now(tz=UTC),
         )
         embed.set_thumbnail(url=avatar)
         if embed_layout != "old":

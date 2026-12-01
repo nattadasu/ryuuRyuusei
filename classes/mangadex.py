@@ -3,11 +3,10 @@
 from asyncio import sleep
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
 import aiohttp
 from dacite import Config, from_dict
-from typing_extensions import Self
 
 from classes.cache import Caching
 from classes.excepts import ProviderHttpError

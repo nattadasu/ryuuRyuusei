@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 import interactions as ipy
@@ -258,7 +258,7 @@ async def create_simkl_embed(
 
 > {description}""",
         color=0x0B0F10,
-        timestamp=datetime.now(tz=timezone.utc),
+        timestamp=datetime.now(tz=UTC),
     )
 
     if poster is not None:
@@ -381,7 +381,7 @@ async def create_simkl_embed(
     if data.get("trailers", None) is not None:
         try:
             trailer = generate_trailer(data["trailers"][0], is_mal=False)
-        except (IndexError, ValueError):
+        except IndexError, ValueError:
             trailer = None
 
         if trailer is not None:

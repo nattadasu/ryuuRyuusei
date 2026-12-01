@@ -1,5 +1,5 @@
+from datetime import UTC
 from datetime import datetime as dtime
-from datetime import timezone as tz
 from typing import Literal
 
 import interactions as ipy
@@ -269,7 +269,7 @@ Use `/platform link` to link, or `/anilist profile anilist_username:<anilist_use
             url=user_url,
             author=embed_author,
             color=embed_color,
-            timestamp=dtime.now(tz=tz.utc),  # type: ignore
+            timestamp=dtime.now(tz=UTC),  # type: ignore
         )
         if avatar:
             embed.set_thumbnail(url=avatar)

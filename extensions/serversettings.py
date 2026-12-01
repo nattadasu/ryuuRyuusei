@@ -1,5 +1,5 @@
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 
 import interactions as ipy
@@ -224,9 +224,7 @@ If you have any questions, feel free to contact the developer via `/about`.""",
                     value=f"```\n{verification.uuid}\n```**Note:** Verification code expires <t:{remaining_time}:R>.",
                 )
             )
-            epoch = ipy.Timestamp.fromtimestamp(
-                verification.epoch_time, tz=timezone.utc
-            )
+            epoch = ipy.Timestamp.fromtimestamp(verification.epoch_time, tz=UTC)
 
         fields += [
             ipy.EmbedField(
@@ -314,7 +312,7 @@ If you have any questions, feel free to contact the developer via `/about`.""",
                     mal_id=mal_id,
                     mal_username=mal_username,
                     mal_joined=mal_joined,
-                    registered_at=datetime.now(tz=timezone.utc),
+                    registered_at=datetime.now(tz=UTC),
                     registered_guild_id=guild_id,
                     registered_guild_name=guild_name,
                     registered_by=ctx.author.id,

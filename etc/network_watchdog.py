@@ -79,7 +79,7 @@ class SystemdDbus:
         try:
             props = self._unit_properties(unit_name)
             return str(props.Get("org.freedesktop.systemd1.Unit", "ActiveState"))
-        except Exception:
+        except dbus.DBusException:
             return "unknown"
 
     def is_active(self, unit_name: str) -> bool:
@@ -106,7 +106,7 @@ def tcp_connects(host: str, port: int, timeout: float = 5.0) -> bool:
     try:
         with socket.create_connection((host, port), timeout=timeout):
             return True
-    except (OSError, socket.timeout):  # noqa: BLE001
+    except TimeoutError, OSError:
         return False
 
 
@@ -124,10 +124,17 @@ def remediate_dns(sys_systemd: SystemdDbus) -> None:
             return
         log("Could not restart systemd-resolved; flushing DNS cache instead...")
     else:
-        log(f"DNS resolution for {DNS_HOST} failed; flushing DNS cache via resolvectl...")
+        log(
+            f"DNS resolution for {DNS_HOST} failed; flushing DNS cache via resolvectl..."
+        )
 
     try:
-        subprocess.run(["resolvectl", "flush-caches"], capture_output=True, timeout=10)
+        subprocess.run(
+            ["resolvectl", "flush-caches"],
+            check=False,
+            capture_output=True,
+            timeout=10,
+        )
         log("DNS cache flushed.")
     except Exception:  # noqa: BLE001
         err("Could not flush DNS cache.")
@@ -154,6 +161,7 @@ def journal_has_recent_network_errors() -> bool:
     try:
         result = subprocess.run(
             journal_args,
+            check=False,
             capture_output=True,
             text=True,
             timeout=10,
@@ -236,7 +244,7 @@ def can_restart() -> bool:
         return True
     try:
         last = int(stamp_file.read_text().strip())
-    except (ValueError, OSError):  # noqa: BLE001
+    except ValueError, OSError:
         return True
     return (time.time() - last) >= RESTART_COOLDOWN_SEC
 
@@ -258,7 +266,7 @@ def run_daemon(bot_systemd: SystemdDbus, sys_systemd: SystemdDbus) -> None:
     log(f"Starting network watchdog daemon (interval={CHECK_INTERVAL_SEC}s)")
     running = True
 
-    def handle_signal(signum, frame):  # noqa: ARG001
+    def handle_signal(signum, frame):
         nonlocal running
         log("Received signal, shutting down...")
         running = False

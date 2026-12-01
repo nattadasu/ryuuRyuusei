@@ -5,7 +5,7 @@ This class is used to verify user input during registration
 """
 
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from classes.cache import Caching
@@ -85,7 +85,7 @@ class Verificator:
             uuid=identifier,
             discord_id=discord_id,
             mal_username=mal_username,
-            epoch_time=int(datetime.now(timezone.utc).timestamp()),
+            epoch_time=int(datetime.now(UTC).timestamp()),
         )
         Cache.write_data_to_cache(data.to_dict(), cache_file_path)
         return data

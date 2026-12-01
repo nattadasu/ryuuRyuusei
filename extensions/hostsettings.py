@@ -3,7 +3,7 @@ import re
 import shutil
 import tarfile
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import aiohttp
@@ -320,7 +320,7 @@ class HostSettings(ipy.Extension):
             title="AniList Host Status",
             description=f"Logged in as [{viewer.get('name')}]({viewer.get('siteUrl')})",
             color=0x0AA4F5,
-            timestamp=datetime.now(tz=timezone.utc),
+            timestamp=datetime.now(tz=UTC),
         )
         if avatar:
             embed.set_thumbnail(url=avatar)

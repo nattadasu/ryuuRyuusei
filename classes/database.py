@@ -1,6 +1,6 @@
 import json
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, ClassVar, Literal
 
@@ -52,7 +52,7 @@ class UserBirthdayPermission:
         self.identifier = self.identifier | 4 if value else self.identifier & 3
 
     @classmethod
-    def from_dict(cls, data: dict[str, bool]) -> "UserBirthdayPermission":
+    def from_dict(cls, data: dict[str, bool]) -> UserBirthdayPermission:
         return cls(
             int(data["show_year"])
             | (int(data["show_age"]) << 1)
@@ -129,9 +129,7 @@ class UserDatabase:
             "default": None,
         },
         "user_birthdate": {
-            "type": lambda x: datetime.strptime(x, "%Y-%m-%d").replace(
-                tzinfo=timezone.utc
-            ),
+            "type": lambda x: datetime.strptime(x, "%Y-%m-%d").replace(tzinfo=UTC),
             "key": "userBirthdate",
             "default": None,
         },
@@ -168,7 +166,7 @@ class UserDatabase:
             return None
         try:
             return pd.read_csv(filepath, sep="\t", dtype=str, **kwargs)
-        except (FileNotFoundError, pd.errors.EmptyDataError):
+        except FileNotFoundError, pd.errors.EmptyDataError:
             return None
 
     def _database_exists_check(self, raise_on_missing: bool = False) -> bool:
@@ -395,10 +393,8 @@ class UserDatabase:
             discord_username=row["discordUsername"],
             mal_id=int(row["malId"]),
             mal_username=row["malUsername"],
-            mal_joined=datetime.fromtimestamp(int(row["malJoined"]), tz=timezone.utc),
-            registered_at=datetime.fromtimestamp(
-                int(row["registeredAt"]), tz=timezone.utc
-            ),
+            mal_joined=datetime.fromtimestamp(int(row["malJoined"]), tz=UTC),
+            registered_at=datetime.fromtimestamp(int(row["registeredAt"]), tz=UTC),
             registered_guild_id=Snowflake(row["registeredGuildId"]),
             registered_guild_name=row["registeredGuildName"],
             registered_by=Snowflake(row["registeredBy"]),
@@ -408,7 +404,7 @@ class UserDatabase:
             try:
                 if row[value["key"]]:
                     setattr(user, key, value["type"](row[value["key"]]))
-            except (ValueError, TypeError, KeyError):
+            except ValueError, TypeError, KeyError:
                 ...
         return user
 

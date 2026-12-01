@@ -7,7 +7,7 @@ Can be easily broken if MAL changes their HTML structure
 """
 
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import aiohttp
 from bs4 import BeautifulSoup, Tag
@@ -92,25 +92,25 @@ class HtmlMyAnimeList:
                 raise RuntimeError("Could not find user information")
             last_online = last_online.text.strip()
             if last_online == "Now":
-                last_online = datetime.now(timezone.utc)
+                last_online = datetime.now(UTC)
             else:
                 last_online += " -0700"
                 activity = last_online.split(", ")
                 date_format = "%b %d, %Y %H:%M %p %z"
                 match activity[0]:
                     case "Today":
-                        today_str = datetime.now(timezone.utc).strftime("%b %d, %Y")
+                        today_str = datetime.now(UTC).strftime("%b %d, %Y")
                         last_online = datetime.strptime(
                             f"{today_str} {activity[1]}", date_format
-                        ).replace(tzinfo=timezone.utc)
+                        ).replace(tzinfo=UTC)
                         # last_online -= timedelta(days=1)
                     case "Yesterday":
                         yesterday_str = (
-                            datetime.now(timezone.utc) - timedelta(days=1)
+                            datetime.now(UTC) - timedelta(days=1)
                         ).strftime("%b %d, %Y")
                         last_online = datetime.strptime(
                             f"{yesterday_str} {activity[1]}", date_format
-                        ).replace(tzinfo=timezone.utc)
+                        ).replace(tzinfo=UTC)
                         # last_online -= timedelta(days=1)
                     case _:
                         if len(activity) == 2:
@@ -119,13 +119,13 @@ class HtmlMyAnimeList:
                             if re.match(r"\d{4}", date_split[0]) is not None:
                                 last_online = datetime.strptime(
                                     f"{activity[0]}, {activity[1]}", date_format
-                                ).replace(tzinfo=timezone.utc)
+                                ).replace(tzinfo=UTC)
                             else:
-                                current_year = datetime.now(timezone.utc).year
+                                current_year = datetime.now(UTC).year
                                 last_online = datetime.strptime(
                                     f"{activity[0]}, {current_year} {activity[1]}",
                                     date_format,
-                                ).replace(tzinfo=timezone.utc)
+                                ).replace(tzinfo=UTC)
                         else:
                             # handle relative time like 1 hour ago
                             regex = r"(\d+) (\w+) ago"
@@ -140,7 +140,7 @@ class HtmlMyAnimeList:
                             # convert to timedelta
                             time_delta = timedelta(**{time_unit: time_value})
                             # get the current time
-                            current_time = datetime.now(timezone.utc)
+                            current_time = datetime.now(UTC)
                             last_online = current_time - time_delta
         else:
             last_online = None
@@ -160,7 +160,7 @@ class HtmlMyAnimeList:
                 birthday_str = birthday_find.text.strip()
                 try:
                     birthday = datetime.strptime(birthday_str, "%b %d, %Y").replace(
-                        tzinfo=timezone.utc
+                        tzinfo=UTC
                     )
                 except ValueError:
                     birthday = None
@@ -178,9 +178,7 @@ class HtmlMyAnimeList:
             joined_find = joined_find.find_next("span", class_="user-status-data")
             if joined_find:
                 joined_find = joined_find.text.strip()
-                joined = datetime.strptime(joined_find, "%b %d, %Y").replace(
-                    tzinfo=timezone.utc
-                )
+                joined = datetime.strptime(joined_find, "%b %d, %Y").replace(tzinfo=UTC)
 
         user = JikanUserStruct(
             mal_id=int(user_id),

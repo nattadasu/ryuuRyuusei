@@ -35,7 +35,7 @@ _entries: dict[str, tuple[float, float, Any]] = {}
 """path -> (mtime, load_time, data)"""
 
 
-def cached_file(
+def cached_file[T](
     path: str,
     loader: Callable[[], T],
     max_age: float | None = None,

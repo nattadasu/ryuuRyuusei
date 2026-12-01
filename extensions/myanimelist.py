@@ -7,8 +7,8 @@ Contains:
 """
 
 import re
+from datetime import UTC
 from datetime import datetime as dtime
-from datetime import timezone as tz
 from typing import Literal
 from urllib.parse import quote
 
@@ -101,7 +101,7 @@ class MyAnimeListCog(ipy.Extension):
         await ctx.defer()
         user_data: JikanUserStruct | None = None
         extended: JikanUserStruct = JikanUserStruct(
-            mal_id=0, username="", url="", joined=dtime.now(tz=tz.utc)
+            mal_id=0, username="", url="", joined=dtime.now(tz=UTC)
         )
 
         if mal_username and user:
@@ -207,7 +207,7 @@ Use `/register` to register, or use `/myanimelist profile mal_username:<username
         joined = int(user_data.joined.timestamp()) if user_data.joined else 0
         if birthday is not None:
             timestamped = birthday.timestamp()
-            today = dtime.now(tz=tz.utc)
+            today = dtime.now(tz=UTC)
             current_year = today.year
             upcoming = birthday.replace(year=current_year)
             if int(upcoming.timestamp()) < int(today.timestamp()):
@@ -259,7 +259,7 @@ Use `/register` to register, or use `/myanimelist profile mal_username:<username
                 icon_url="https://cdn.myanimelist.net/img/sp/icon/apple-touch-icon-256.png",
             ),
             color=0x2E51A2,
-            timestamp=dtime.now(tz=tz.utc),  # type: ignore
+            timestamp=dtime.now(tz=UTC),  # type: ignore
         )
         if user_data.images and user_data.images.webp:
             embed.set_thumbnail(url=user_data.images.webp.image_url)

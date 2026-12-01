@@ -6,7 +6,7 @@ This module contains the common functions used by the other modules.
 
 import re
 import traceback
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from enum import Enum
 from re import sub as rSub
 from typing import Any
@@ -520,7 +520,7 @@ def save_traceback_to_file(
         traceback.format_exception(type(error), error, error.__traceback__)
     )
     with open(
-        f"errors/{command}_{author.id}_{datetime.now(tz=timezone.utc).strftime('%Y-%m-%d_%H-%M-%S')}.txt",
+        f"errors/{command}_{author.id}_{datetime.now(tz=UTC).strftime('%Y-%m-%d_%H-%M-%S')}.txt",
         "w",
         encoding="utf-8",
     ) as file_:

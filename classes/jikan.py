@@ -628,7 +628,7 @@ class JikanApi:
         except ValueError:
             pass
         try:
-            return datetime.fromisoformat(value.replace("Z", "+00:00"))
+            return datetime.fromisoformat(value)
         except ValueError:
             return None
 
@@ -1135,7 +1135,7 @@ class JikanApi:
                 if error.status_code not in _RETRYABLE_STATUS:
                     raise
                 last_error = error
-            except (asyncio.TimeoutError, ClientError) as error:
+            except (TimeoutError, ClientError) as error:
                 last_error = error
             if attempt < 2:
                 await asyncio.sleep(3 ** (attempt + 1))

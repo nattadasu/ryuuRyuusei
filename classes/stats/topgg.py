@@ -5,7 +5,7 @@ A lite wrapper for the top.gg API.
 """
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import aiohttp
@@ -126,7 +126,7 @@ class TopGG:
                 type_hooks={
                     datetime: lambda x: datetime.strptime(
                         x, "%Y-%m-%dT%H:%M:%S.%fZ"
-                    ).replace(tzinfo=timezone.utc)
+                    ).replace(tzinfo=UTC)
                 }
             )
             return from_dict(data_class=TopGGBotStruct, data=data, config=dacite_config)

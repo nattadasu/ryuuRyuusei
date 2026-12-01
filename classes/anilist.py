@@ -1,7 +1,7 @@
 """AniList Asynchronous API Wrapper"""
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any, Literal
 
@@ -639,9 +639,7 @@ class AniList:
             AniListUserStruct: The user information
         """
         config = Config(
-            type_hooks={
-                datetime: lambda value: datetime.fromtimestamp(value, timezone.utc)
-            }
+            type_hooks={datetime: lambda value: datetime.fromtimestamp(value, UTC)}
         )
         gqlquery = f"""query {{
     User (id: {user_id}) {{
@@ -688,9 +686,7 @@ class AniList:
         cache_file_path = Cache.get_cache_file_path(f"user/{username}.json")
         cached_data = Cache.read_cached_data(cache_file_path, 43200)
         config = Config(
-            type_hooks={
-                datetime: lambda value: datetime.fromtimestamp(value, timezone.utc)
-            }
+            type_hooks={datetime: lambda value: datetime.fromtimestamp(value, UTC)}
         )
         if cached_data is not None and not return_id:
             return from_dict(AniListUserStruct, cached_data, config=config)

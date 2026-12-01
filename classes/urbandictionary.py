@@ -2,7 +2,7 @@
 
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TypedDict
 from urllib.parse import quote
 
@@ -191,7 +191,7 @@ class UrbanDictionary:
             date: datetime = datetime.strptime(
                 entry["written_on"],  # type: ignore
                 "%Y-%m-%dT%H:%M:%S.%fZ",
-            ).replace(tzinfo=timezone.utc)
+            ).replace(tzinfo=UTC)
             entry["written_on"] = date
             entry["current"] = pg
             entry["total_pages"] = total_data
