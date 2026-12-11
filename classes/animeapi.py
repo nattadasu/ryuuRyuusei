@@ -66,7 +66,8 @@ class AnimeApi:
         except Exception as e:
             raise ProviderHttpError(
                 "Failed to get the last update time of AnimeAPI's database, reason: "
-                + str(e)
+                + str(e),
+                getattr(e, "status", 500),
             ) from e
 
     async def get_relation(
