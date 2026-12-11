@@ -31,6 +31,7 @@ from pathlib import Path
 try:
     import dbus
     from dbus.exceptions import DBusException
+
     HAS_DBUS = True
 except ImportError:  # pragma: no cover - dbus-python is optional
     dbus = None  # type: ignore[assignment]
@@ -94,7 +95,9 @@ class SystemdDbus:
         if self.use_session:
             cmd.append("--user")
         cmd.extend(args)
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+        return subprocess.run(
+            cmd, check=False, capture_output=True, text=True, timeout=15
+        )
 
     def _unit_properties(self, unit_name: str):
         """Return the D-Bus Properties interface for a unit."""
