@@ -405,8 +405,12 @@ Before proceeding, ensure that you have the following installed on your system:
 - For Linux users, you might also want several system packages:
   - `gcc-c++`, `g++`, or `build-essential` depending on your distro
   - `python3-dev` or `python3-devel` (or omit `3`) depending on your distro
-  - `dbus` development headers (e.g. `libdbus-1-dev` or `dbus-devel`) if you
-    plan to use `setup.sh` and the systemd network watchdog
+  - `dbus` development headers (e.g. `libdbus-1-dev` or `dbus-devel`) **and**
+    `glib-2.0` development headers (e.g. `libglib2.0-dev`) only if you want
+    the D-Bus implementation of the systemd network watchdog
+    (`etc/network_watchdog.py`, installed by `setup.sh`). The watchdog works
+    without them by falling back to `systemctl`/`busctl`; install
+    `ryuuryuusei[watchdog]` to use the D-Bus backend instead.
 
 You can verify your Python version by running `python --version`,
 `python3 --version`, or `py -3 --version` in your terminal/command prompt.

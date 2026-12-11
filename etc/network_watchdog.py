@@ -28,7 +28,17 @@ import sys
 import time
 from pathlib import Path
 
-import dbus
+try:
+    import dbus
+    from dbus.exceptions import DBusException
+    HAS_DBUS = True
+except ImportError:  # pragma: no cover - dbus-python is optional
+    dbus = None  # type: ignore[assignment]
+
+    class DBusException(Exception):  # type: ignore[no-redef]
+        """Fallback exception when dbus-python is not installed."""
+
+    HAS_DBUS = False
 
 BOT_SERVICE = os.environ.get("BOT_SERVICE", "ryuuryuusei.service")
 DNS_HOST = os.environ.get("DNS_HOST", "gateway.discord.gg")
@@ -58,16 +68,33 @@ def err(msg: str) -> None:
 
 
 class SystemdDbus:
-    """Thin wrapper around systemd's org.freedesktop.systemd1 D-Bus API."""
+    """Thin wrapper around systemd's org.freedesktop.systemd1 D-Bus API.
+
+    Uses dbus-python when available, otherwise falls back to `systemctl`
+    subprocess calls so the watchdog still works on hosts where dbus-python
+    could not be built (e.g. missing glib-2.0 dev headers).
+    """
 
     def __init__(self, use_session: bool = False) -> None:
-        self.bus = dbus.SessionBus() if use_session else dbus.SystemBus()
-        self.manager = dbus.Interface(
-            self.bus.get_object(
-                "org.freedesktop.systemd1", "/org/freedesktop/systemd1"
-            ),
-            "org.freedesktop.systemd1.Manager",
-        )
+        self.use_session = use_session
+        self.bus = None
+        self.manager = None
+        if HAS_DBUS:
+            self.bus = dbus.SessionBus() if use_session else dbus.SystemBus()
+            self.manager = dbus.Interface(
+                self.bus.get_object(
+                    "org.freedesktop.systemd1", "/org/freedesktop/systemd1"
+                ),
+                "org.freedesktop.systemd1.Manager",
+            )
+
+    def _systemctl(self, *args: str) -> subprocess.CompletedProcess:
+        """Run a systemctl command against the session or system bus."""
+        cmd = ["systemctl"]
+        if self.use_session:
+            cmd.append("--user")
+        cmd.extend(args)
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=15)
 
     def _unit_properties(self, unit_name: str):
         """Return the D-Bus Properties interface for a unit."""
@@ -76,22 +103,32 @@ class SystemdDbus:
         return dbus.Interface(obj, "org.freedesktop.DBus.Properties")
 
     def active_state(self, unit_name: str) -> str:
-        try:
-            props = self._unit_properties(unit_name)
-            return str(props.Get("org.freedesktop.systemd1.Unit", "ActiveState"))
-        except dbus.DBusException:
-            return "unknown"
+        if self.manager is not None:
+            try:
+                props = self._unit_properties(unit_name)
+                return str(props.Get("org.freedesktop.systemd1.Unit", "ActiveState"))
+            except DBusException:
+                return "unknown"
+        # Fallback without dbus-python.
+        result = self._systemctl("is-active", unit_name)
+        return result.stdout.strip() or "unknown"
 
     def is_active(self, unit_name: str) -> bool:
         return self.active_state(unit_name) in ("active", "activating", "reloading")
 
     def restart(self, unit_name: str) -> bool:
-        try:
-            self.manager.RestartUnit(unit_name, "replace")
-            return True
-        except Exception as exc:  # noqa: BLE001
-            err(f"Failed to restart {unit_name}: {exc}")
+        if self.manager is not None:
+            try:
+                self.manager.RestartUnit(unit_name, "replace")
+                return True
+            except Exception as exc:  # noqa: BLE001
+                err(f"Failed to restart {unit_name}: {exc}")
+                return False
+        result = self._systemctl("restart", unit_name)
+        if result.returncode != 0:
+            err(f"Failed to restart {unit_name}: {result.stderr.strip()}")
             return False
+        return True
 
 
 def dns_resolves(host: str) -> bool:

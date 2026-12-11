@@ -449,9 +449,6 @@ dacite==1.9.3 \
     # via
     #   animeapi-py
     #   ryuuryuusei
-dbus-python==1.5.1 ; sys_platform == 'linux' \
-    --hash=sha256:57423cf87d09b7d084f420b55b737fe654c33339b06df77945620d97795c6ac4
-    # via ryuuryuusei
 defusedxml==0.7.1 \
     --hash=sha256:1bb3032db185915b62d7c6209c5a8792be6a32ab2fedacc84e01b52c51aa3e69 \
     --hash=sha256:a352e7e428770286cc899e2542b6cdaedb2b4953ff269a210103ec58f6198a61
