@@ -8,12 +8,36 @@ import pandas as pd
 from classes.cache import Caching
 from modules.prints import print  # pylint: disable=redefined-builtin
 
-MAIN_SITE = r"https://animeapi.my.id/animeapi.tsv"
+# Raw TSV dump from the AnimeAPI repository (v3 branch). The GitHub blob
+# page serves an HTML preview, so always download via the raw host:
+# https://github.com/nattadasu/animeApi/blob/v3/database/animeapi.tsv
+MAIN_SITE = (
+    "https://raw.githubusercontent.com/nattadasu/animeApi/v3/database/animeapi.tsv"
+)
+GITHUB_RAW_SITE = MAIN_SITE
 CACHE_PATH = "cache/"
 FILE_NAME = "mal.remote.tsv"
 
 Cache = Caching(cache_directory=CACHE_PATH, cache_expiration_time=86400)
 FILE_PATH = Cache.get_cache_path(FILE_NAME)
+
+
+async def _get_body_text(response: aiohttp.ClientResponse) -> str:
+    """
+    Decode a response body as UTF-8, regardless of its MIME type.
+
+    GitHub Raw may serve the TSV dump as any MIME type (e.g. text/plain
+    or application/octet-stream) and without a reliable charset, so the
+    body is read as bytes and decoded explicitly instead of trusting
+    the response Content-Type.
+    """
+    read = getattr(response, "read", None)
+    raw_data = await read() if read is not None else None
+    if isinstance(raw_data, (bytes, bytearray)):
+        return raw_data.decode("utf-8")
+    if isinstance(raw_data, str):
+        return raw_data
+    return await response.text()
 
 
 async def mal_get_data() -> None:
@@ -22,7 +46,7 @@ async def mal_get_data() -> None:
         if response.status not in [200, 302, 304]:
             print(f"Error fetching data: HTTP {response.status}: {response.reason}")
             return
-        data = await response.text()
+        data = await _get_body_text(response)
     Cache.write_cache(FILE_PATH, data)
 
 

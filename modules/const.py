@@ -92,6 +92,11 @@ JIKAN_URL: Final[str] = cast(
 )
 """Jikan API URL"""
 
+ANIMEAPI_URL: Final[str] = cast(
+    str, (ge("ANIMEAPI_URL") or "https://animeapi.my.id").rstrip("/")
+)
+"""AnimeAPI URL"""
+
 EMOJI_ATTENTIVE: Final[str] = cast(str, ge("EMOJI_ATTENTIVE"))
 """The attentive emoji"""
 EMOJI_DOUBTING: Final[str] = cast(str, ge("EMOJI_DOUBTING"))

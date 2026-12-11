@@ -1,3 +1,4 @@
+import os
 from datetime import datetime as dt
 from typing import Literal
 
@@ -6,6 +7,7 @@ from animeapi.models import AnimeRelation, TmdbMediaType, TraktMediaType
 
 from classes.excepts import ProviderHttpError
 from modules.commons import save_traceback_to_file
+from modules.const import ANIMEAPI_URL
 
 
 class _SystemUser:
@@ -17,9 +19,23 @@ class _SystemUser:
 class AnimeApi:
     """AnimeAPI API Wrapper"""
 
-    def __init__(self):
-        """Initialize the AniAPI API Wrapper"""
-        self.api = AsyncAnimeAPI()
+    def __init__(self, base_url: str = ANIMEAPI_URL):
+        """
+        Initialize the AniAPI API Wrapper
+
+        Args:
+            base_url (str, optional): AnimeAPI-compatible API base URL.
+                Defaults to ANIMEAPI_URL, which is read from the
+                ANIMEAPI_URL environment variable / .env entry and
+                falls back to https://animeapi.my.id.
+        """
+        if base_url == ANIMEAPI_URL:
+            # ANIMEAPI_URL is resolved at import time; re-check the
+            # environment so a value set after import is still honoured.
+            # An explicitly passed different URL always wins.
+            base_url = os.getenv("ANIMEAPI_URL") or ANIMEAPI_URL
+        self.base_url = base_url.rstrip("/")
+        self.api = AsyncAnimeAPI(base_url=self.base_url)
 
     async def __aenter__(self):
         """Create the session with aiohttp"""
